@@ -4,6 +4,13 @@
   box-sizing: border-box;
 }
 
+html {
+  /* Stops iOS Safari's automatic text-size "boost" heuristic from
+     inflating font sizes on its own — every size in this file should be
+     exactly what's written here, nothing adjusted on top of it. */
+  -webkit-text-size-adjust: 100%;
+}
+
 :root {
   --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
     "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
@@ -240,6 +247,14 @@ body {
   max-width: 560px;
   background: var(--ink-navy);
   padding: 18px 20px 14px;
+  /* Since viewportFit: "cover" (app/layout.js) draws page content behind
+     the status bar, this sticky header's own top padding is what needs to
+     clear it now — plain 18px isn't enough on a notched/Dynamic-Island
+     iPhone. env() falls back to 0 on platforms without a safe area, where
+     12px alone is enough. The background above still fills this (now
+     taller) box all the way to the physical top of the screen, which is
+     what lets it show through behind the translucent status bar. */
+  padding-top: max(env(safe-area-inset-top), 12px);
 }
 .konote-header-top {
   display: flex;
