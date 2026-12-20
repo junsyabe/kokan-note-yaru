@@ -104,6 +104,14 @@ body {
 }
 .konote-header .konote-ribbon {
   right: 4px;
+  /* Base .konote-ribbon hangs from top:0, i.e. the header's own top edge —
+     which, now that viewportFit: "cover" draws the header behind the
+     status bar, is the physical top of the screen. Before that change the
+     browser kept the whole page below the status bar, so top:0 already
+     landed right at the header's visible top for free; this restores that
+     same effective position by hanging it from the same safe-area offset
+     the header's own padding-top uses, instead of the true top edge. */
+  top: max(env(safe-area-inset-top), 12px);
 }
 .konote-eyebrow {
   font-family: "JetBrains Mono", monospace;
@@ -359,7 +367,15 @@ body {
 }
 .konote-header-bell-btn {
   position: absolute;
-  top: 62px;
+  /* Same reasoning as .konote-header .konote-ribbon above: 62px was always
+     just this button's local offset from the header's visible top, not an
+     attempt to dodge the status bar (there was nothing to dodge before
+     viewportFit: "cover"). Re-anchoring it to the safe-area offset instead
+     of the true top edge keeps that same 62px spacing on every device,
+     including ones with a taller inset (Dynamic Island) than this button
+     alone would clear. The unread badge nested inside it moves down with
+     it for free, since it's positioned relative to this button's own box. */
+  top: calc(max(env(safe-area-inset-top), 12px) + 62px);
   right: 3px;
   z-index: 1;
   border: none;
