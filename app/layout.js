@@ -5,6 +5,15 @@ export const metadata = {
   description: "友達と共有する日記アプリ",
 };
 
+// viewportFit: "cover" is what makes env(safe-area-inset-*) report a real
+// value on iPhones with a home indicator — without it those env() calls
+// (see the notification settings modal in globals.css) just resolve to 0.
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="ja">
