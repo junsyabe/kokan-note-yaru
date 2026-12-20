@@ -490,3 +490,25 @@ create policy "insert own reactions" on reactions
 drop policy if exists "delete own reactions" on reactions;
 create policy "delete own reactions" on reactions
   for delete using (auth.uid() = user_id);
+
+-- Per-user push notification type preferences (app/page.js's "プッシュ通知の
+-- 種類" section). The table itself (user_id primary key, push_entry/
+-- push_comment/push_update/push_reaction booleans, updated_at — defaulting
+-- to entry=true, comment=true, update=false, reaction=false when a row
+-- doesn't exist yet) was already created on the Supabase side; this just
+-- documents the matching RLS. The client upserts its own row on every
+-- toggle, so insert and update both need a policy (unlike notifications
+-- above, whose rows are written by the Edge Function).
+alter table notification_prefs enable row level security;
+
+drop policy if exists "read own notification prefs" on notification_prefs;
+create policy "read own notification prefs" on notification_prefs
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "insert own notification prefs" on notification_prefs;
+create policy "insert own notification prefs" on notification_prefs
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "update own notification prefs" on notification_prefs;
+create policy "update own notification prefs" on notification_prefs
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);

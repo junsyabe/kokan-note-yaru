@@ -421,6 +421,13 @@ export default function HomePage() {
   const [pushStatus, setPushStatus] = useState(null);
   const [confirmResetPush, setConfirmResetPush] = useState(false);
   const [resettingPush, setResettingPush] = useState(false);
+  const [notificationPrefs, setNotificationPrefs] = useState({
+    push_entry: true,
+    push_comment: true,
+    push_update: false,
+    push_reaction: false,
+  });
+  const [notificationPrefsError, setNotificationPrefsError] = useState(null);
 
   const [myCommunities, setMyCommunities] = useState([]);
   const [communitiesLoading, setCommunitiesLoading] = useState(true);
@@ -1502,6 +1509,38 @@ export default function HomePage() {
         if (!error) setPushSubscribed((data || []).length > 0);
       });
   }, [session]);
+
+  // Which push notification types the user wants. Fetched once on app
+  // start (by the time the profile modal's own "section" is opened, this
+  // has long since loaded); no row yet just means the defaults already
+  // set in state above stand.
+  useEffect(() => {
+    if (!session) return;
+    supabase
+      .from("notification_prefs")
+      .select("push_entry, push_comment, push_update, push_reaction")
+      .eq("user_id", session.user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!error && data) setNotificationPrefs(data);
+      });
+  }, [session]);
+
+  // Each switch saves itself immediately; a failed upsert reverts the
+  // optimistic flip and surfaces the error instead of silently losing it.
+  const toggleNotificationPref = async (key) => {
+    const prevPrefs = notificationPrefs;
+    const nextPrefs = { ...prevPrefs, [key]: !prevPrefs[key] };
+    setNotificationPrefs(nextPrefs);
+    setNotificationPrefsError(null);
+    const { error } = await supabase
+      .from("notification_prefs")
+      .upsert({ user_id: session.user.id, ...nextPrefs }, { onConflict: "user_id" });
+    if (error) {
+      setNotificationPrefs(prevPrefs);
+      setNotificationPrefsError("保存できませんでした。");
+    }
+  };
 
   // Shared by the initial opt-in and the reset flow below: registers the
   // service worker, requests permission, subscribes, and upserts the row.
@@ -3384,6 +3423,70 @@ export default function HomePage() {
                     {pushStatus}
                   </p>
                 )}
+
+                <div className="konote-notification-prefs">
+                  <p className="konote-field-label">プッシュ通知の種類</p>
+                  {!pushSubscribed && (
+                    <p className="konote-notification-prefs-hint">
+                      プッシュ通知がオフです。上の「通知を受け取る」から有効にしてください。
+                    </p>
+                  )}
+                  <label className="konote-notification-pref-row">
+                    <div className="konote-notification-pref-text">
+                      <span className="konote-notification-pref-label">投稿(新しい日記)</span>
+                      <span className="konote-notification-pref-desc">
+                        コミュニティに新しい日記が投稿された時
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={notificationPrefs.push_entry}
+                      onChange={() => toggleNotificationPref("push_entry")}
+                    />
+                  </label>
+                  <label className="konote-notification-pref-row">
+                    <div className="konote-notification-pref-text">
+                      <span className="konote-notification-pref-label">更新(日記の編集)</span>
+                      <span className="konote-notification-pref-desc">日記が編集された時</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={notificationPrefs.push_update}
+                      onChange={() => toggleNotificationPref("push_update")}
+                    />
+                  </label>
+                  <label className="konote-notification-pref-row">
+                    <div className="konote-notification-pref-text">
+                      <span className="konote-notification-pref-label">コメント</span>
+                      <span className="konote-notification-pref-desc">日記にコメントが付いた時</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={notificationPrefs.push_comment}
+                      onChange={() => toggleNotificationPref("push_comment")}
+                    />
+                  </label>
+                  <label className="konote-notification-pref-row">
+                    <div className="konote-notification-pref-text">
+                      <span className="konote-notification-pref-label">リアクション</span>
+                      <span className="konote-notification-pref-desc">自分の日記へのリアクション</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={notificationPrefs.push_reaction}
+                      onChange={() => toggleNotificationPref("push_reaction")}
+                    />
+                  </label>
+                  {notificationPrefsError && <p className="konote-error">{notificationPrefsError}</p>}
+                  <p className="konote-notification-prefs-note">
+                    通知欄(ベルの一覧)には種類に関わらずすべて届きます。ここでの設定はプッシュ通知にのみ影響します。
+                  </p>
+                </div>
+
                 <button className="konote-profile-logout" onClick={handleLogout}>
                   ログアウト
                 </button>
