@@ -1558,6 +1558,18 @@ button.konote-calendar-cell:hover {
   height: 5px;
   border-radius: 50%;
 }
+.konote-notification-settings-modal {
+  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+}
+.konote-notification-push-status {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--kon-peki);
+  margin: 0 0 10px;
+}
+.konote-notification-push-status.is-off {
+  color: var(--wine);
+}
 .konote-notification-prefs {
   margin-top: 16px;
   padding-top: 14px;
@@ -1575,6 +1587,13 @@ button.konote-calendar-cell:hover {
   gap: 12px;
   padding: 8px 0;
   cursor: pointer;
+}
+.konote-notification-pref-row.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.konote-notification-pref-row.is-disabled input[type="checkbox"] {
+  cursor: not-allowed;
 }
 .konote-notification-pref-text {
   display: flex;
@@ -1625,6 +1644,9 @@ button.konote-calendar-cell:hover {
   font-size: 11px;
   color: var(--muted-text);
   margin-top: 10px;
+}
+.konote-notification-reset-link {
+  margin-top: 18px;
 }
 .konote-profile-logout {
   width: 100%;
